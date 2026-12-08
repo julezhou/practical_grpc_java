@@ -10,15 +10,17 @@ logging:
     org.springframework: warn
   config: classpath:logback-plus.xml
 
-bluetooth:
-  grpc:
+agent:
+  gRpc:
     host: 127.0.0.1
     port: 50051
-  device:
-    url: http://127.0.0.1
-    port: 8080
+app:
   websocket:
-    url: ws://127.0.0.1
-    port: 18765
+    # 前缀
+    prefix: /ws
+    # 接收地址
+    receive-address: /receive
+    # 发送地址
+    send-address: /send
     reconnect:
       delay: 5000 # 延迟5毫秒
