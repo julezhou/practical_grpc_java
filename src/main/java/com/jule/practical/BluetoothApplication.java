@@ -2,19 +2,24 @@ package com.jule.practical;
 
 import cn.hutool.extra.spring.SpringUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.ansi.AnsiColor;
 import org.springframework.boot.ansi.AnsiOutput;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup;
 
 /**
  * 启动类
  */
 @Slf4j
+@MapperScan("com.jule.practical.mapper")
 @SpringBootApplication
 public class BluetoothApplication {
     public static void main(String[] args) {
-        SpringApplication.run(BluetoothApplication.class, args);
+        SpringApplication application = new SpringApplication(BluetoothApplication.class);
+        application.setApplicationStartup(new BufferingApplicationStartup(2048));
+        application.run(args);
         String msg = AnsiOutput.toString(
                 AnsiColor.BRIGHT_GREEN,
                 "\n--------------------------------------------\n",

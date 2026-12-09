@@ -4,11 +4,35 @@ server:
 spring:
   profiles:
     active: dev
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:./data/db.sqlite
+    hikari:
+      pool-name: SQLiteHikariPool
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
 logging:
   level:
     com.jule: info
     org.springframework: warn
   config: classpath:logback-plus.xml
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # 开发时打印 SQL
+    map-underscore-to-camel-case: true                       # 下划线转驼峰
+  global-config:
+    db-config:
+      id-type: assign_id    # 对应你表的 INTEGER PRIMARY KEY AUTOINCREMENT
+  mapper-locations: classpath*:/mapper/**/*.xml
 
 agent:
   gRpc:
@@ -24,3 +48,7 @@ app:
     send-address: /send
     reconnect:
       delay: 5000 # 延迟5毫秒
+  sqlite:
+    enabled: true
+    path: ./data/db.db
+    backup-dir: ./data/backup

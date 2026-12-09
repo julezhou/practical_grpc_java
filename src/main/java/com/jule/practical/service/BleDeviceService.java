@@ -1,0 +1,121 @@
+package com.jule.practical.service;
+
+import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.yulichang.query.MPJLambdaQueryWrapper;
+import com.jule.practical.domain.BleDevice;
+import com.jule.practical.domain.BleDeviceUuid;
+import com.jule.practical.domain.bo.bleDevice.BleDeviceBo;
+import com.jule.practical.domain.bo.bleDevice.BleDeviceDetailBo;
+import com.jule.practical.domain.bo.bleDevice.BleDevicePageBo;
+import com.jule.practical.domain.vo.bleDevice.BleDeviceDetailVo;
+import com.jule.practical.domain.vo.bleDevice.BleDeviceVo;
+import com.jule.practical.domain.vo.bledeviceUuid.BleDeviceUuidVo;
+import com.jule.practical.mapper.BleDeviceMapper;
+import com.jule.practical.mapper.BleDeviceUuidMapper;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * 蓝牙设备服务类
+ */
+@Slf4j
+@Service
+public class BleDeviceService {
+    @Resource
+    private BleDeviceMapper baseMapper;
+    @Resource
+    private BleDeviceUuidMapper bleDeviceUuidMapper;
+
+    /**
+     * 查询蓝牙设备列表-分页
+     *
+     * @param pageBo 蓝牙设备分页查询参数
+     * @return 蓝牙设备列表
+     */
+    public IPage<BleDeviceVo> selectPage(BleDevicePageBo pageBo) {
+        MPJLambdaQueryWrapper<BleDevice> queryWrapper =
+                new MPJLambdaQueryWrapper<BleDevice>()
+                        .like(BleDevice::getDeviceName, pageBo.getDeviceName())
+                        .like(BleDevice::getDeviceMac, pageBo.getDeviceMac())
+                        .eq(BleDevice::getIsAutoConnect, pageBo.getIsAutoConnect());
+
+        IPage<BleDeviceVo> page = new Page<>(pageBo.getPageNum(), pageBo.getPageSize());
+        IPage<BleDeviceVo> bleDeviceIPage = baseMapper.selectJoinPage(
+                page,
+                BleDeviceVo.class,
+                queryWrapper
+        );
+        log.info("查询蓝牙设备列表-分页: {}", bleDeviceIPage);
+        return bleDeviceIPage;
+    }
+
+    /**
+     * 查询蓝牙设备列表
+     *
+     * @param bo 蓝牙设备查询参数
+     * @return 蓝牙设备列表
+     */
+    public List<BleDeviceVo> selectList(BleDeviceBo bo) {
+        MPJLambdaQueryWrapper<BleDevice> queryWrapper = new MPJLambdaQueryWrapper<BleDevice>()
+                .like(BleDevice::getDeviceName, bo.getDeviceName())
+                .like(BleDevice::getDeviceMac, bo.getDeviceMac())
+                .eq(BleDevice::getIsAutoConnect, bo.getIsAutoConnect());
+        List<BleDeviceVo> list = baseMapper.selectJoinList(
+                BleDeviceVo.class,
+                queryWrapper
+        );
+        log.info("查询蓝牙设备列表: {}", list);
+        return list;
+    }
+
+    public BleDeviceDetailVo selectById(Long id) {
+        BleDevice bleDevice = baseMapper.selectById(id);
+        if (bleDevice == null) {
+            return null;
+        }
+        BleDeviceDetailVo result = BeanUtil.copyProperties(bleDevice, BleDeviceDetailVo.class);
+        List<BleDeviceUuidVo> uuids = bleDeviceUuidMapper.selectJoinList(
+                BleDeviceUuidVo.class,
+                new MPJLambdaQueryWrapper<BleDeviceUuid>()
+                        .eq(BleDeviceUuid::getDeviceId, id)
+        );
+        result.setBleDeviceUuidList(uuids);
+        return result;
+    }
+
+    @Transactional
+    public Boolean update(BleDeviceDetailBo bo) {
+        BleDevice bleDevice = BeanUtil.copyProperties(bo, BleDevice.class);
+        int result = baseMapper.updateById(bleDevice);
+        if (result <= 0) {
+            return false;
+        }
+        bleDeviceUuidMapper.delete(
+                Wrappers.lambdaQuery(BleDeviceUuid.class)
+                        .eq(BleDeviceUuid::getDeviceId, bo.getId())
+        );
+        List<BleDeviceUuid> uuidList = BeanUtil.copyToList(bo.getBleDeviceUuidList(), BleDeviceUuid.class);
+        bleDeviceUuidMapper.insert(uuidList);
+        return true;
+    }
+
+    @Transactional
+    public Boolean delete(Long id) {
+        int result = baseMapper.deleteById(id);
+        if (result <= 0) {
+            return false;
+        }
+        result = bleDeviceUuidMapper.delete(
+                Wrappers.lambdaQuery(BleDeviceUuid.class)
+                        .eq(BleDeviceUuid::getDeviceId, id)
+        );
+        return result > 0;
+    }
+}
