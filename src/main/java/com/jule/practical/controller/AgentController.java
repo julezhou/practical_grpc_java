@@ -27,7 +27,6 @@ public class AgentController {
     @GetMapping("/health")
     public BluetoothAgentHealthVo getHealth() {
         BluetoothAgentHealthVo health = agentService.getHealth();
-        log.info("health: {}", health);
         return health;
     }
 }

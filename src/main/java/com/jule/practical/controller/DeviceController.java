@@ -26,7 +26,7 @@ public class DeviceController {
     @GetMapping("/startScan")
     public DevicePage startScan(Integer timeout) {
         DevicePage devicePage = deviceService.startScan(timeout);
-        log.info("devicePage: {}", devicePage);
+        log.info("扫描到的设备数量: {}", devicePage.getDevicesCount());
         return devicePage;
     }
 
@@ -36,7 +36,6 @@ public class DeviceController {
             ConnectBo bo
     ) {
         BluetoothApiConnectVo connectVo = deviceService.connectDevice(bo);
-        log.info("connectVo: {}", connectVo);
         return connectVo;
     }
 
@@ -46,7 +45,6 @@ public class DeviceController {
             DisconnectBo bo
     ) {
         BluetoothApiConnectVo connectVo = deviceService.disconnectDevice(bo);
-        log.info("disconnectVo: {}", connectVo);
         return connectVo;
     }
 
@@ -55,7 +53,6 @@ public class DeviceController {
             @RequestBody
             WriteCharacteristicBo bo) {
         BluetoothApiWriteVo writeVo = deviceService.writeCharacteristic(bo);
-        log.info("writeVo: {}", writeVo);
         return writeVo;
     }
 
@@ -65,7 +62,6 @@ public class DeviceController {
             SubscribeBo bo
     ) {
         BluetoothApiSubscribeVo subscribeVo = deviceService.subscribeCharacteristic(bo);
-        log.info("subscribeVo: {}", subscribeVo);
         return subscribeVo;
     }
 
@@ -75,7 +71,6 @@ public class DeviceController {
             SubscribeBo bo
     ) {
         BluetoothApiSubscribeVo subscribeVo = deviceService.unsubscribeCharacteristic(bo);
-        log.info("unsubscribeVo: {}", subscribeVo);
         return subscribeVo;
     }
 }

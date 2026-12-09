@@ -27,7 +27,6 @@ public class DeviceServiceImpl {
 
     public BluetoothApiConnectVo connectDevice(ConnectBo bo) {
         BluetoothApiConnectVo connectVo = deviceService.connectDevice(bo);
-        log.info("connectVo: {}", connectVo);
         return connectVo;
     }
 

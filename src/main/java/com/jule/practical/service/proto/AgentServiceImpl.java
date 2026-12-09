@@ -36,7 +36,6 @@ public class AgentServiceImpl {
      */
     public BluetoothAgentHealthVo getHealth() {
         BluetoothAgentHealthVo health = agentService.getHealth(Empty.getDefaultInstance());
-        log.info("Agent Health: \n{}", health);
         return health;
     }
 }
