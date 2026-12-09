@@ -13,12 +13,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class DeviceServiceImpl {
     @Resource
-    private AgentServiceContent agentServiceContent;
-    public DeviceServiceGrpc.DeviceServiceBlockingStub deviceService;
+    private GrpcClientManager grpcClientManager;
+    private final DeviceServiceGrpc.DeviceServiceBlockingStub deviceService;
+    @Resource
+    private EventSubscriptionManager eventSubscriptionManager;
 
-    @PostConstruct
-    public void init(){
-        deviceService = agentServiceContent.deviceService;
+    public DeviceServiceImpl(GrpcClientManager grpcClientManager){
+        deviceService = grpcClientManager.getDeviceService();
     }
 
     public DevicePage startScan(Integer timeout) {
@@ -43,12 +44,14 @@ public class DeviceServiceImpl {
     }
 
     public BluetoothApiSubscribeVo subscribeCharacteristic(SubscribeBo bo) {
+        eventSubscriptionManager.start(EventSubscribeRequest.newBuilder().setClientId(bo.getAddress()).build());
         BluetoothApiSubscribeVo subscribeVo = deviceService.subscribeCharacteristic(bo);
         log.info("subscribeVo: {}", subscribeVo);
         return subscribeVo;
     }
 
     public BluetoothApiSubscribeVo unsubscribeCharacteristic(SubscribeBo bo) {
+        eventSubscriptionManager.stop();
         BluetoothApiSubscribeVo subscribeVo = deviceService.unsubscribeCharacteristic(bo);
         log.info("unsubscribeVo: {}", subscribeVo);
         return subscribeVo;

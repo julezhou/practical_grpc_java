@@ -17,16 +17,11 @@ import javax.annotation.PostConstruct;
 public class AgentServiceImpl {
 
     @Resource
-    private AgentServiceContent agentServiceContent;
-    private AgentServiceGrpc.AgentServiceBlockingStub agentService;
+    private GrpcClientManager grpcClientManager;
+    private final AgentServiceGrpc.AgentServiceBlockingStub agentService;
 
-    @PostConstruct
-    public void init() {
-        agentService = agentServiceContent.agentService;
-    }
-
-    public AgentServiceImpl(AgentServiceContent agentServiceContent) {
-        this.agentService = agentServiceContent.agentService;
+    public AgentServiceImpl(GrpcClientManager agentServiceContent) {
+        this.agentService = agentServiceContent.getAgentService();
     }
 
     /**
