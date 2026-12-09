@@ -1,7 +1,5 @@
 package com.jule.practical.controller;
 
-import com.jule.practical.config.ApplicationConfig;
-import jakarta.annotation.Resource;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.stereotype.Controller;
