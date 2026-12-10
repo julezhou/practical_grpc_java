@@ -34,11 +34,13 @@ mybatis-plus:
       id-type: assign_id    # 对应你表的 INTEGER PRIMARY KEY AUTOINCREMENT
   mapper-locations: classpath*:/mapper/**/*.xml
 
-agent:
-  gRpc:
-    host: 127.0.0.1
-    port: 50051
 app:
+  mqtt:
+    broker-url: tcp://127.0.0.1:1883
+    client-id: java-service-${random.uuid}
+    username: java_service
+    password: admin
+    default-topic: agent/+/+/up
   websocket:
     # 前缀
     prefix: /ws

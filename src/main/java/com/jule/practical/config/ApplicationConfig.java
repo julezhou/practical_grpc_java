@@ -11,14 +11,6 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ApplicationConfig {
     /**
-     * grpc 配置
-     */
-    @Value("${agent.gRpc.host}")
-    private String grpcHost = "127.0.0.1";
-    @Value("${agent.gRpc.port}")
-    private int grpcPort = 50051;
-
-    /**
      * WebSocket 配置
      */
     @Value("${app.websocket.prefix}")

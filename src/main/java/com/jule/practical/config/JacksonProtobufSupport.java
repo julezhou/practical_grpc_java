@@ -5,6 +5,9 @@ import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomize
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Jackson protobuf 支持
+ */
 @Configuration
 public class JacksonProtobufSupport {
 

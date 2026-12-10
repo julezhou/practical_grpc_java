@@ -22,11 +22,23 @@ public class R<T> {
      */
     private T data;
 
-    public static <T> R<T> ok(T data) {
+    public static <T> R<T> ok(
+            String message,
+            T data
+    ) {
         R<T> r = new R<>();
         r.setCode(200);
+        r.setMessage(message);
         r.setData(data);
         return r;
+    }
+
+    public static <T> R<T> ok(String message) {
+        return ok(message, null);
+    }
+
+    public static <T> R<T> ok(T data) {
+        return ok("操作成功", data);
     }
 
     public static <T> R<T> error(String message) {

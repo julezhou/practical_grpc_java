@@ -1,4 +1,4 @@
-package com.jule.practical.config;
+package com.jule.practical.config.sql;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -13,6 +13,9 @@ import javax.sql.DataSource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/**
+ * SQLite 配置
+ */
 @Slf4j
 @Configuration
 @ConditionalOnProperty(
