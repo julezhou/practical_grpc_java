@@ -64,6 +64,18 @@ public class BleDeviceController {
     }
 
     /**
+     * 新增蓝牙预设蓝牙设备
+     *
+     * @param bo 新增参数
+     * @return 新增结果
+     */
+    @GetMapping("/insert")
+    public R<Boolean> insert(BleDeviceDetailBo bo) {
+        Boolean result = bleDeviceService.add(bo);
+        return R.ok(result);
+    }
+
+    /**
      * 修改蓝牙设备信息
      *
      * @param bo 修改参数

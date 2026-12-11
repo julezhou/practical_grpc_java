@@ -42,13 +42,4 @@ public class BleDevicePageBo extends PageBo {
      */
     private String deviceDescription;
 
-    /**
-     * 创建时间
-     */
-    private Date createTime;
-
-    /**
-     * 更新时间
-     */
-    private Date updateTime;
 }

@@ -90,6 +90,17 @@ public class BleDeviceService {
         return result;
     }
 
+    public Boolean add(BleDeviceDetailBo bo) {
+        BleDevice bleDevice = BeanUtil.copyProperties(bo, BleDevice.class);
+        int result = baseMapper.insert(bleDevice);
+        if (result <= 0) {
+            return false;
+        }
+        List<BleDeviceUuid> uuidList = BeanUtil.copyToList(bo.getBleDeviceUuidList(), BleDeviceUuid.class);
+        bleDeviceUuidMapper.insert(uuidList);
+        return true;
+    }
+
     @Transactional
     public Boolean update(BleDeviceDetailBo bo) {
         BleDevice bleDevice = BeanUtil.copyProperties(bo, BleDevice.class);
