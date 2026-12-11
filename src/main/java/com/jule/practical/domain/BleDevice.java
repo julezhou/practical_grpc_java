@@ -16,7 +16,7 @@ public class BleDevice {
      * 设备ID
      */
     @TableId
-    private Integer id;
+    private Long id;
 
     /**
      * 设备名称

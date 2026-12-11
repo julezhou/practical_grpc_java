@@ -17,12 +17,12 @@ public class BleDeviceUuidBo {
     /**
      * 设备ID
      */
-    @NotBlank(message = "设备ID不能为空")
-    private Integer deviceId;
+    private Long deviceId;
 
     /**
      * UUID类型
      */
+    @NotBlank(message = "UUID类型不能为空")
     private String uuidType;
 
     /**

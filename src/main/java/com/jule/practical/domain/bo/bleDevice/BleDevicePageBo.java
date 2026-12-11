@@ -17,7 +17,7 @@ public class BleDevicePageBo extends PageBo {
     /**
      * 设备ID
      */
-    private Integer id;
+    private Long id;
 
     /**
      * 设备名称

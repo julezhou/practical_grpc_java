@@ -19,7 +19,7 @@ public class BleDeviceDetailVo implements Serializable {
     /**
      * 设备ID
      */
-    private Integer id;
+    private Long id;
 
     /**
      * 设备名称

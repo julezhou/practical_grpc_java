@@ -20,7 +20,7 @@ public class BleDeviceUuid {
      * 设备ID
      */
     @TableField("device_id")
-    private Integer deviceId;
+    private Long deviceId;
 
     /**
      * UUID类型

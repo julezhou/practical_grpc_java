@@ -16,7 +16,7 @@ public class BleDeviceDetailBo {
     /**
      * 设备ID
      */
-    private Integer id;
+    private Long id;
 
     /**
      * 设备名称
@@ -27,7 +27,6 @@ public class BleDeviceDetailBo {
     /**
      * 设备MAC地址
      */
-    @NotBlank(message = "设备MAC地址不能为空")
     private String deviceMac;
 
     /**
@@ -44,5 +43,6 @@ public class BleDeviceDetailBo {
     /**
      * 设备UUID列表
      */
+    @NotBlank(message = "设备UUID列表不能为空")
     private List<BleDeviceUuidBo> bleDeviceUuidList;
 }

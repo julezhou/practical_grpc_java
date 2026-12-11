@@ -97,12 +97,17 @@ public class BleDeviceService {
             return false;
         }
         List<BleDeviceUuid> uuidList = BeanUtil.copyToList(bo.getBleDeviceUuidList(), BleDeviceUuid.class);
+        uuidList.forEach(uuid -> uuid.setDeviceId(bleDevice.getId()));
         bleDeviceUuidMapper.insert(uuidList);
         return true;
     }
 
     @Transactional
     public Boolean update(BleDeviceDetailBo bo) {
+        Long deviceId = bo.getId();
+        if (deviceId == null){
+            return false;
+        }
         BleDevice bleDevice = BeanUtil.copyProperties(bo, BleDevice.class);
         int result = baseMapper.updateById(bleDevice);
         if (result <= 0) {
@@ -110,9 +115,10 @@ public class BleDeviceService {
         }
         bleDeviceUuidMapper.delete(
                 Wrappers.lambdaQuery(BleDeviceUuid.class)
-                        .eq(BleDeviceUuid::getDeviceId, bo.getId())
+                        .eq(BleDeviceUuid::getDeviceId, deviceId)
         );
         List<BleDeviceUuid> uuidList = BeanUtil.copyToList(bo.getBleDeviceUuidList(), BleDeviceUuid.class);
+        uuidList.forEach(uuid -> uuid.setDeviceId(deviceId));
         bleDeviceUuidMapper.insert(uuidList);
         return true;
     }

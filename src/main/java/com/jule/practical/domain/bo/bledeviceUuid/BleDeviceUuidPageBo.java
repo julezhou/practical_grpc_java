@@ -21,7 +21,7 @@ public class BleDeviceUuidPageBo extends PageBo {
      * 设备ID
      */
     @NotBlank(message = "设备ID不能为空")
-    private Integer deviceId;
+    private Long deviceId;
 
     /**
      * UUID类型

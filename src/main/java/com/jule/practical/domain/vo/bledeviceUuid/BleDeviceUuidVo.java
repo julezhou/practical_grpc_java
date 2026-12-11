@@ -21,7 +21,7 @@ public class BleDeviceUuidVo implements Serializable {
     /**
      * 设备ID
      */
-    private Integer deviceId;
+    private Long deviceId;
 
     /**
      * UUID类型
