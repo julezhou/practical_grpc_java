@@ -1,6 +1,7 @@
 package com.jule.practical.service;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -42,9 +43,10 @@ public class BleDeviceService {
     public IPage<BleDeviceVo> selectPage(BleDevicePageBo pageBo) {
         MPJLambdaQueryWrapper<BleDevice> queryWrapper =
                 new MPJLambdaQueryWrapper<BleDevice>()
-                        .like(BleDevice::getDeviceName, pageBo.getDeviceName())
-                        .like(BleDevice::getDeviceMac, pageBo.getDeviceMac())
-                        .eq(BleDevice::getIsAutoConnect, pageBo.getIsAutoConnect());
+                        .selectAll(BleDevice.class)
+                        .like(StrUtil.isNotBlank(pageBo.getDeviceName()), BleDevice::getDeviceName, pageBo.getDeviceName())
+                        .like(StrUtil.isNotBlank(pageBo.getDeviceMac()), BleDevice::getDeviceMac, pageBo.getDeviceMac())
+                        .eq(pageBo.getIsAutoConnect() != null, BleDevice::getIsAutoConnect, pageBo.getIsAutoConnect());
 
         IPage<BleDeviceVo> page = new Page<>(pageBo.getPageNum(), pageBo.getPageSize());
         IPage<BleDeviceVo> bleDeviceIPage = baseMapper.selectJoinPage(
@@ -64,9 +66,10 @@ public class BleDeviceService {
      */
     public List<BleDeviceVo> selectList(BleDeviceBo bo) {
         MPJLambdaQueryWrapper<BleDevice> queryWrapper = new MPJLambdaQueryWrapper<BleDevice>()
-                .like(BleDevice::getDeviceName, bo.getDeviceName())
-                .like(BleDevice::getDeviceMac, bo.getDeviceMac())
-                .eq(BleDevice::getIsAutoConnect, bo.getIsAutoConnect());
+                .selectAll(BleDevice.class)
+                .like(StrUtil.isNotBlank(bo.getDeviceName()), BleDevice::getDeviceName, bo.getDeviceName())
+                .like(StrUtil.isNotBlank(bo.getDeviceMac()), BleDevice::getDeviceMac, bo.getDeviceMac())
+                .eq(bo.getIsAutoConnect() != null, BleDevice::getIsAutoConnect, bo.getIsAutoConnect());
         List<BleDeviceVo> list = baseMapper.selectJoinList(
                 BleDeviceVo.class,
                 queryWrapper
@@ -84,6 +87,7 @@ public class BleDeviceService {
         List<BleDeviceUuidVo> uuids = bleDeviceUuidMapper.selectJoinList(
                 BleDeviceUuidVo.class,
                 new MPJLambdaQueryWrapper<BleDeviceUuid>()
+                        .selectAll(BleDeviceUuid.class)
                         .eq(BleDeviceUuid::getDeviceId, id)
         );
         result.setBleDeviceUuidList(uuids);
@@ -105,7 +109,7 @@ public class BleDeviceService {
     @Transactional
     public Boolean update(BleDeviceDetailBo bo) {
         Long deviceId = bo.getId();
-        if (deviceId == null){
+        if (deviceId == null) {
             return false;
         }
         BleDevice bleDevice = BeanUtil.copyProperties(bo, BleDevice.class);
