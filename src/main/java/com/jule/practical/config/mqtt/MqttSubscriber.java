@@ -4,7 +4,6 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import com.jule.practical.service.agent.AgentMessageService;
 import com.jule.proto.agent.AgentMessage;
 import jakarta.annotation.PreDestroy;
-import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.eclipse.paho.client.mqttv3.MqttException;
@@ -35,8 +34,15 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class MqttSubscriber {
 
-    @Resource
-    private AgentMessageService agentMessageService;
+    /**
+     * 上行消息业务处理服务。
+     *
+     * 注意：必须使用构造器注入而非 @Resource 字段注入。
+     * 本类构造器在注册 MQTT 回调后，broker（cleanSession=false）可能立即
+     * 重放持久会话中的 hello / heartbeat 消息，若此时 agentMessageService
+     * 尚未完成字段注入，会触发 NullPointerException 导致上行事件丢失。
+     */
+    private final AgentMessageService agentMessageService;
 
     /**
      * 上行业务处理线程：单线程保证消息处理顺序与会话状态一致性。
@@ -47,7 +53,8 @@ public class MqttSubscriber {
         return t;
     });
 
-    public MqttSubscriber(MqttClient mqttClient) throws MqttException {
+    public MqttSubscriber(MqttClient mqttClient, AgentMessageService agentMessageService) throws MqttException {
+        this.agentMessageService = agentMessageService;
         // 订阅所有 Agent 的上行消息（QoS 1，保证命令回执不丢）
         mqttClient.subscribe(MqttTopics.UP_TOPIC_FILTER, 1, (topic, message) -> {
             byte[] payload = message.getPayload();
