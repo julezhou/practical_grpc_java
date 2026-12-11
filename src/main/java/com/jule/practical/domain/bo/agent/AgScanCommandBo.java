@@ -8,7 +8,7 @@ import java.util.List;
  * AgScanCommandBo 类是用于表示代理扫描命令的 BO 类
  */
 @Data
-public class AgScanCommandBo {
+public class AgScanCommandBo extends AgAgentTargetBo {
 
     /**
      * Agent 当前运行状态

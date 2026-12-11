@@ -8,11 +8,13 @@ import org.springframework.boot.ansi.AnsiColor;
 import org.springframework.boot.ansi.AnsiOutput;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * 启动类
  */
 @Slf4j
+@EnableScheduling
 @MapperScan("com.jule.practical.mapper")
 @SpringBootApplication
 public class BluetoothApplication {

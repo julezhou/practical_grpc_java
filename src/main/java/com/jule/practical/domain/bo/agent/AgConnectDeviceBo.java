@@ -6,7 +6,7 @@ import lombok.Data;
  * AgConnectDeviceBo 类是用于表示代理连接设备的 BO 类
  */
 @Data
-public class AgConnectDeviceBo {
+public class AgConnectDeviceBo extends AgAgentTargetBo {
     /**
      * 设备id
      */

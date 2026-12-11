@@ -6,7 +6,7 @@ import lombok.Data;
  * 读取特征值参数
  */
 @Data
-public class AgReadCharacteristicBo {
+public class AgReadCharacteristicBo extends AgAgentTargetBo {
     /**
      * 设备ID
      */

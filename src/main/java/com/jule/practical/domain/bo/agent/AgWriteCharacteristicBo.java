@@ -6,7 +6,7 @@ import lombok.Data;
  * 蓝牙设备-写入特征值参数
  */
 @Data
-public class AgWriteCharacteristicBo {
+public class AgWriteCharacteristicBo extends AgAgentTargetBo {
 
     /**
      * 设备ID

@@ -41,6 +41,17 @@ app:
     username: java_service
     password: admin
     default-topic: agent/+/+/up
+  # Agent 交互配置（与 practical_grpc_python/config/config.yaml 对齐）
+  agent:
+    # REST 未指定目标 Agent 时的默认租户 / Agent（对应 Python app.tenant_id / app.agent_id）
+    default-tenant-id: default-tenant
+    default-agent-id: agent-local-001
+    # 随 Welcome 下发给 Agent 的心跳间隔（秒）
+    heartbeat-interval-seconds: 30
+    # 命令默认有效期（秒）；超过后 Agent 拒绝执行
+    command-ttl-seconds: 30
+    # 超过该时长未收到心跳判定 Agent 离线（秒）
+    offline-threshold-seconds: 90
   websocket:
     # 前缀
     prefix: /ws
