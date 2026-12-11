@@ -94,6 +94,35 @@ public class BleDeviceService {
         return result;
     }
 
+    /**
+     * 查询全部「自动连接」预设设备详情（含 UUID 列表）。
+     *
+     * 用途：Agent 上线（Welcome 阶段）时，服务端据此组装自动连接清单，
+     * 按 mac + service UUID 唯一定位设备后下发给 Agent 自行连接。
+     * 仅返回 isAutoConnect=true 且已登记 MAC 的设备。
+     *
+     * @return 自动连接预设设备详情列表
+     */
+    public List<BleDeviceDetailVo> listAutoConnectDevices() {
+        MPJLambdaQueryWrapper<BleDevice> queryWrapper = new MPJLambdaQueryWrapper<BleDevice>()
+                .selectAll(BleDevice.class)
+                .eq(BleDevice::getIsAutoConnect, true)
+                .isNotNull(BleDevice::getDeviceMac);
+        List<BleDeviceVo> devices = baseMapper.selectJoinList(BleDeviceVo.class, queryWrapper);
+
+        return devices.stream().map(device -> {
+            BleDeviceDetailVo detail = BeanUtil.copyProperties(device, BleDeviceDetailVo.class);
+            List<BleDeviceUuidVo> uuids = bleDeviceUuidMapper.selectJoinList(
+                    BleDeviceUuidVo.class,
+                    new MPJLambdaQueryWrapper<BleDeviceUuid>()
+                            .selectAll(BleDeviceUuid.class)
+                            .eq(BleDeviceUuid::getDeviceId, device.getId())
+            );
+            detail.setBleDeviceUuidList(uuids);
+            return detail;
+        }).toList();
+    }
+
     public Boolean add(BleDeviceDetailBo bo) {
         BleDevice bleDevice = BeanUtil.copyProperties(bo, BleDevice.class);
         int result = baseMapper.insert(bleDevice);

@@ -6,6 +6,7 @@ import com.jule.proto.agent.AgentHeartbeat;
 import com.jule.proto.agent.AgentHello;
 import com.jule.proto.agent.AgentMessage;
 import com.jule.proto.agent.AgentStatusReport;
+import com.jule.proto.agent.AutoConnectTarget;
 import com.jule.proto.agent.CommandAck;
 import com.jule.proto.agent.CommandResult;
 import com.jule.proto.agent.DeviceEvent;
@@ -16,6 +17,7 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -54,6 +56,9 @@ public class AgentMessageService {
     @Resource
     private AgentEventPublisher eventPublisher;
 
+    @Resource
+    private com.jule.practical.service.BleDeviceService bleDeviceService;
+
     // ==================================================================
     // 入口：按 body 类型分发（由 MqttSubscriber 调用）
     // ==================================================================
@@ -90,23 +95,58 @@ public class AgentMessageService {
     // ==================================================================
 
     /**
-     * 处理 AgentHello：注册会话并回复 Welcome。
+     * 处理 AgentHello：注册会话并回复 Welcome（携带自动连接清单）。
      */
     public void handleHello(String tenantId, String agentId, AgentMessage message) {
         AgentHello hello = message.getHello();
         AgentSession session = sessionRegistry.registerHello(tenantId, agentId, hello);
+
+        // 组装自动连接清单：isAutoConnect=true 的预设设备，按 mac + service UUID 唯一定位
+        List<AutoConnectTarget> autoConnectTargets = buildAutoConnectTargets();
 
         AgentMessage welcome = messageFactory.welcome(
                 tenantId,
                 agentId,
                 session.getSessionGeneration(),
                 true,
-                "接入成功");
+                "接入成功",
+                autoConnectTargets);
         mqttGateway.sendReliable(tenantId, agentId, welcome);
 
         eventPublisher.publishAgentOnline(tenantId, agentId, session.getSessionGeneration());
-        log.info("Hello 处理完成 tenant={} agent={} generation={}",
-                tenantId, agentId, session.getSessionGeneration());
+        log.info("Hello 处理完成 tenant={} agent={} generation={} autoConnectTargets={}",
+                tenantId, agentId, session.getSessionGeneration(), autoConnectTargets.size());
+    }
+
+    /**
+     * 从台账组装自动连接清单。
+     *
+     * 每台 isAutoConnect=true 的预设设备，按「MAC + service UUID」展开为一条目标：
+     * 一个 MAC 若登记了多个 service UUID，会拆成多条，Agent 端据此逐条定位连接。
+     * 未登记 MAC 或缺少 service UUID 的设备被跳过（无法唯一定位）。
+     */
+    private List<AutoConnectTarget> buildAutoConnectTargets() {
+        List<com.jule.practical.domain.vo.bleDevice.BleDeviceDetailVo> devices =
+                bleDeviceService.listAutoConnectDevices();
+
+        List<AutoConnectTarget> targets = new java.util.ArrayList<>();
+        for (com.jule.practical.domain.vo.bleDevice.BleDeviceDetailVo device : devices) {
+            String mac = device.getDeviceMac();
+            if (mac == null || mac.isBlank()) {
+                continue;
+            }
+            // 只取 service 类型的 UUID 作为定位依据
+            for (com.jule.practical.domain.vo.bledeviceUuid.BleDeviceUuidVo uuid : device.getBleDeviceUuidList()) {
+                if ("service".equalsIgnoreCase(uuid.getUuidType()) && uuid.getUuid() != null && !uuid.getUuid().isBlank()) {
+                    targets.add(AutoConnectTarget.newBuilder()
+                            .setDeviceMac(mac.trim())
+                            .setServiceUuid(uuid.getUuid().trim())
+                            .setAutoSubscribeNotifications(Boolean.TRUE.equals(device.getIsAutoConnect()))
+                            .build());
+                }
+            }
+        }
+        return targets;
     }
 
     // ==================================================================

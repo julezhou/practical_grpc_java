@@ -5,11 +5,13 @@ import com.jule.proto.agent.AgentCommand;
 import com.jule.proto.agent.AgentHeartbeatAck;
 import com.jule.proto.agent.AgentMessage;
 import com.jule.proto.agent.AgentWelcome;
+import com.jule.proto.agent.AutoConnectTarget;
 import com.jule.proto.agent.ServerNotice;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -67,13 +69,33 @@ public class AgentMessageFactory {
      */
     public AgentMessage welcome(String tenantId, String agentId, long sessionGeneration,
                                 boolean accepted, String message) {
-        AgentWelcome body = AgentWelcome.newBuilder()
+        return welcome(tenantId, agentId, sessionGeneration, accepted, message, List.of());
+    }
+
+    /**
+     * 构建 AgentWelcome（握手响应），并携带自动连接清单。
+     *
+     * @param tenantId            租户 ID
+     * @param agentId             Agent ID
+     * @param sessionGeneration   服务端分配的会话代数
+     * @param accepted            是否接受接入
+     * @param message             说明文案
+     * @param autoConnectTargets  自动连接清单（mac + service UUID）
+     * @return 完整 AgentMessage
+     */
+    public AgentMessage welcome(String tenantId, String agentId, long sessionGeneration,
+                                boolean accepted, String message,
+                                List<AutoConnectTarget> autoConnectTargets) {
+        AgentWelcome.Builder bodyBuilder = AgentWelcome.newBuilder()
                 .setAccepted(accepted)
                 .setSessionGeneration(sessionGeneration)
                 .setServerTime(now())
                 .setHeartbeatIntervalSeconds(agentConfig.getHeartbeatIntervalSeconds())
-                .setMessage(message == null ? "" : message)
-                .build();
+                .setMessage(message == null ? "" : message);
+        if (autoConnectTargets != null) {
+            bodyBuilder.addAllAutoConnectTargets(autoConnectTargets);
+        }
+        AgentWelcome body = bodyBuilder.build();
         return base(tenantId, agentId, sessionGeneration)
                 .setWelcome(body)
                 .build();
