@@ -156,6 +156,14 @@
                     <!-- 根据你的 JDK 版本设置 source 和 target -->
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.target}</target>
+                    <!-- 显式声明 Lombok 注解处理器，保证 mvn compile 能生成 getter/setter/log -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
         </plugins>
