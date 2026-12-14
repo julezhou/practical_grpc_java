@@ -3,7 +3,7 @@
 | 类型    | 信息         |
 |-------|------------|
 | 项目名称  | 蓝牙管理终端Java |
-| 项目版本号 | V2.0       |
+| 项目版本号 | V2.0 End   |
 
 # 项目架构
 
@@ -124,7 +124,9 @@ prod/{tenantId}/agent/{agentId}/presence
 5. 多租户隔离：通过租户标识、Agent 身份认证和 Topic ACL 隔离数据。
 6. 可水平扩展：Broker 和 Java 服务可以独立扩容。
 7. 协议统一：Python 和 Java 共用 .proto 定义，避免两端数据结构不一致。
+
 # 项目建设目标
+
 最终建设一个支持大规模 Python Agent 接入的远程蓝牙管理平台，实现：
 
 - 用户启动 Python Agent，即可接入平台。
