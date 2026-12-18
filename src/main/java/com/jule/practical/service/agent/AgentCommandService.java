@@ -70,6 +70,8 @@ public class AgentCommandService {
      * @return commandId 与 scanId
      */
     public Map<String, String> startScan(AgScanCommandBo bo) {
+        bo.setTenantId("default-tenant");
+        bo.setAgentId("agent-local-001");
         Target target = resolveTarget(bo.getTenantId(), bo.getAgentId());
 
         // 扫描 ID：由 Java 生成并随命令下发，stopScan 与扫描事件都用它关联

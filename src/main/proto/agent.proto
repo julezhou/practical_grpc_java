@@ -67,21 +67,19 @@ message AgentHello {
   // Agent 软件版本
   string agent_version = 1;
   // 操作系统
-  AgentPlatform platform = 2;
+  string os_name = 2;
   // 操作系统版本
   string os_version = 3;
-  // CPU 架构
-  string architecture = 4;
+  // CPU 核心数
+  uint32 cpu_count = 4;
+  // 内存总大小，单位字节
+  uint64 memory_total = 5;
   // 主机名称
-  string hostname = 5;
+  string hostname = 6;
   // Python 版本
-  string python_version = 6;
-  // 支持的功能
-  repeated string capabilities = 7;
-  // 蓝牙适配器信息
-  repeated BluetoothAdapter adapters = 8;
+  string python_version = 7;
   // Agent 启动时间
-  google.protobuf.Timestamp started_at = 9;
+  google.protobuf.Timestamp started_at = 8;
 }
 
 message AgentWelcome {
@@ -111,21 +109,6 @@ message AutoConnectTarget {
   bool auto_subscribe_notifications = 3;
 }
 
-enum AgentPlatform {
-  // 未指定的操作系统
-  AGENT_PLATFORM_UNSPECIFIED = 0;
-  // Windows 操作系统
-  AGENT_PLATFORM_WINDOWS = 1;
-  // Linux 操作系统
-  AGENT_PLATFORM_LINUX = 2;
-  // macOS 操作系统
-  AGENT_PLATFORM_MACOS = 3;
-  // Android 操作系统
-  AGENT_PLATFORM_ANDROID = 4;
-  // 其他操作系统
-  AGENT_PLATFORM_OTHER = 5;
-}
-
 // ============================================================
 // 3. Agent 心跳和状态
 // ============================================================
@@ -137,8 +120,8 @@ message AgentHeartbeat {
   uint32 active_scan_count = 2;
   // 当前连接的蓝牙设备数量
   uint32 connected_device_count = 3;
-  // Agent 当前内存使用量，单位字节
-  uint64 memory_usage_bytes = 4;
+  // Agent 当前内存使用率
+  float memory_usage_percent = 4;
   // Agent 当前 CPU 使用率，0~100
   float cpu_usage_percent = 5;
 }
@@ -203,7 +186,7 @@ message BluetoothAdapter {
 // 5. 蓝牙设备基础信息
 // ============================================================
 
-message BluetoothDevice {
+message AgeBleDevice {
   // Agent 范围内的设备标识
   // 不建议直接将 BLE MAC 地址作为全局永久 ID
   string device_id = 1;
@@ -219,18 +202,20 @@ message BluetoothDevice {
   optional sint32 tx_power = 6;
   // 广播中的 Service UUID
   repeated string service_uuids = 7;
+  // 广播中的 Local Name
+  optional string local_name = 8;
   // 厂商数据，Key 为 Bluetooth Company ID
-  map<uint32, bytes> manufacturer_data = 8;
+  map<uint32, bytes> manufacturer_data = 9;
   // Service Data，Key 为 Service UUID
-  map<string, bytes> service_data = 9;
+  map<string, bytes> service_data = 10;
   // 首次发现时间
-  google.protobuf.Timestamp first_seen_at = 10;
+  google.protobuf.Timestamp first_seen_at = 11;
   // 最近发现时间
-  google.protobuf.Timestamp last_seen_at = 11;
+  google.protobuf.Timestamp last_seen_at = 12;
   // 当前设备是否正在连接
-  bool connecting = 12;
+  bool connecting = 13;
   // 当前设备是否已经连接
-  bool connected = 13;
+  bool connected = 14;
 }
 
 enum DeviceAddressType {
@@ -498,11 +483,11 @@ message DeviceEvent {
 }
 
 message DeviceDiscoveredEvent {
-  BluetoothDevice device = 1;
+  AgeBleDevice device = 1;
 }
 
 message DeviceUpdatedEvent {
-  BluetoothDevice device = 1;
+  AgeBleDevice device = 1;
   // 发生变化的字段名称
   repeated string changed_fields = 2;
 }

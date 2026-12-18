@@ -2,8 +2,8 @@ package com.jule.practical.service.agent;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Timestamp;
+import com.jule.proto.agent.AgeBleDevice;
 import com.jule.proto.agent.BluetoothAdapter;
-import com.jule.proto.agent.BluetoothDevice;
 import com.jule.proto.agent.ConnectedDevice;
 import com.jule.proto.agent.ErrorInfo;
 
@@ -66,7 +66,7 @@ public final class AgentProtoJson {
     /**
      * BluetoothDevice → Map（扫描发现的设备信息）
      */
-    public static Map<String, Object> deviceToMap(BluetoothDevice device) {
+    public static Map<String, Object> deviceToMap(AgeBleDevice device) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("deviceId", device.getDeviceId());
         map.put("address", device.getAddress());

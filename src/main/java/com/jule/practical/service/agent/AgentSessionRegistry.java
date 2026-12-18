@@ -62,14 +62,9 @@ public class AgentSessionRegistry {
 
             // 会话静态信息
             s.setAgentVersion(hello.getAgentVersion());
-            s.setPlatform(hello.getPlatform().name());
             s.setOsVersion(hello.getOsVersion());
-            s.setArchitecture(hello.getArchitecture());
             s.setHostname(hello.getHostname());
             s.setPythonVersion(hello.getPythonVersion());
-            s.setCapabilities(new ArrayList<>(hello.getCapabilitiesList()));
-            s.setAdapters(new ArrayList<>(
-                    com.jule.practical.service.agent.AgentProtoJson.adaptersToMaps(hello.getAdaptersList())));
             s.setStartedAt(hello.getStartedAt().getSeconds() > 0
                     ? Instant.ofEpochSecond(hello.getStartedAt().getSeconds(), hello.getStartedAt().getNanos())
                     : now);
@@ -114,7 +109,6 @@ public class AgentSessionRegistry {
         session.setRunState(heartbeat.getState().name());
         session.setActiveScanCount(heartbeat.getActiveScanCount());
         session.setConnectedDeviceCount(heartbeat.getConnectedDeviceCount());
-        session.setMemoryUsageBytes(heartbeat.getMemoryUsageBytes());
         session.setCpuUsagePercent(heartbeat.getCpuUsagePercent());
         return true;
     }
