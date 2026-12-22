@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -138,6 +139,60 @@ public class AgentSessionRegistry {
             session.setStartedAt(Instant.ofEpochSecond(
                     report.getStartedAt().getSeconds(), report.getStartedAt().getNanos()));
         }
+    }
+
+    /**
+     * 实时登记单台已连接设备（来自 Agent 上行 DeviceEvent.connected）。
+     *
+     * <p>Agent 并不周期性发送完整状态报告，仅靠心跳无法维护设备明细；
+     * 因此在连接事件到达时同步更新会话快照，保证 REST 查询与 WebSocket
+     * 事件一致，扫描重置后前端也能通过快照补回已连接设备。
+     *
+     * @param tenantId 租户 ID
+     * @param agentId  Agent ID
+     * @param deviceId BLE 设备地址
+     */
+    public void recordDeviceConnected(String tenantId, String agentId, String deviceId) {
+        AgentSession session = sessions.get(tenantId + "/" + agentId);
+        if (session == null || deviceId == null || deviceId.isEmpty()) {
+            return;
+        }
+
+        List<Map<String, Object>> devices = new ArrayList<>(
+                session.getConnectedDevices() == null ? List.of() : session.getConnectedDevices());
+        boolean exists = devices.stream().anyMatch(
+                item -> deviceId.equals(String.valueOf(item.get("deviceId"))));
+        if (!exists) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("deviceId", deviceId);
+            entry.put("address", deviceId);
+            entry.put("name", "");
+            entry.put("connectedAt", Instant.now().toString());
+            devices.add(entry);
+            session.setConnectedDevices(devices);
+            session.setConnectedDeviceCount(devices.size());
+        }
+    }
+
+    /**
+     * 实时移除已断开设备（来自 Agent 上行 DeviceEvent.disconnected）。
+     *
+     * @param tenantId 租户 ID
+     * @param agentId  Agent ID
+     * @param deviceId BLE 设备地址
+     */
+    public void removeConnectedDevice(String tenantId, String agentId, String deviceId) {
+        AgentSession session = sessions.get(tenantId + "/" + agentId);
+        if (session == null || session.getConnectedDevices() == null
+                || deviceId == null || deviceId.isEmpty()) {
+            return;
+        }
+
+        List<Map<String, Object>> devices = new ArrayList<>(session.getConnectedDevices());
+        devices.removeIf(item -> deviceId.equals(String.valueOf(item.get("deviceId")))
+                || deviceId.equals(String.valueOf(item.get("address"))));
+        session.setConnectedDevices(devices);
+        session.setConnectedDeviceCount(devices.size());
     }
 
     /**

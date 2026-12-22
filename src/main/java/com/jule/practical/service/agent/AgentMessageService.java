@@ -214,6 +214,16 @@ public class AgentMessageService {
      */
     public void handleDeviceEvent(String tenantId, String agentId, AgentMessage message) {
         DeviceEvent event = message.getDeviceEvent();
+        // 先同步会话连接快照，再向 Web 广播，保证前端随后拉取的快照也是实时的
+        switch (event.getEventCase()) {
+            case CONNECTED -> sessionRegistry.recordDeviceConnected(
+                    tenantId, agentId, event.getConnected().getDeviceId());
+            case DISCONNECTED -> sessionRegistry.removeConnectedDevice(
+                    tenantId, agentId, event.getDisconnected().getDeviceId());
+            default -> {
+                // 发现 / 通知事件不改变连接快照
+            }
+        }
         eventPublisher.publishDeviceEvent(tenantId, agentId, message.getMessageId(), event);
     }
 
