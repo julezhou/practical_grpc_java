@@ -81,8 +81,6 @@ public class AgentCommandService {
                 .setScanId(scanId)
                 .setDurationSeconds(bo.getDurationSeconds() == null ? 0 : bo.getDurationSeconds().intValue())
                 .setNamePrefix(nullToEmpty(bo.getNamePrefix()))
-                .setAllowDuplicates(Boolean.TRUE.equals(bo.getAllowDuplicates()))
-                .setAdapterId(nullToEmpty(bo.getAdapterId()))
                 .setTargetMac(nullToEmpty(bo.getTargetMac()))
                 .setAutoConnect(Boolean.TRUE.equals(bo.getAutoConnect()));
         if (bo.getServiceUuids() != null) {

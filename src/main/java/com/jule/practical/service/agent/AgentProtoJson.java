@@ -70,7 +70,6 @@ public final class AgentProtoJson {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("deviceId", device.getDeviceId());
         map.put("address", device.getAddress());
-        map.put("addressType", device.getAddressType().name());
         map.put("name", device.getName());
         map.put("rssi", device.getRssi());
         if (device.hasTxPower()) {

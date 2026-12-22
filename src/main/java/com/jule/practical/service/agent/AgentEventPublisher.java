@@ -1,9 +1,6 @@
 package com.jule.practical.service.agent;
 
-import com.jule.proto.agent.CommandAck;
-import com.jule.proto.agent.CommandResult;
-import com.jule.proto.agent.DeviceEvent;
-import com.jule.proto.agent.ScanEvent;
+import com.jule.proto.agent.*;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -61,14 +58,11 @@ public class AgentEventPublisher {
         data.put("scanId", event.getScanId());
 
         switch (event.getEventCase()) {
-            case DISCOVERED -> {
-                type = "device_discovered";
-                data.putAll(AgentProtoJson.deviceToMap(event.getDiscovered().getDevice()));
-            }
-            case UPDATED -> {
-                type = "device_updated";
-                data.putAll(AgentProtoJson.deviceToMap(event.getUpdated().getDevice()));
-                data.put("changedFields", event.getUpdated().getChangedFieldsList());
+            case DEVICES -> {
+                type = "devices";
+                for (AgeBleDevice ageBleDevice : event.getDevices().getDevicesList()) {
+                    data.putAll(AgentProtoJson.deviceToMap(ageBleDevice));
+                }
             }
             case CONNECTED -> {
                 type = "device_connected";
