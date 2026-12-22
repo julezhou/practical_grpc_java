@@ -430,20 +430,23 @@
 
 ## 8. WebSocket 实时事件
 
-> 连接端点 `/ws`，STOMP 协议。Java 侧用原生 `SimpMessagingTemplate` 推送。
+> 连接端点 `/ws`，**原生 WebSocket JSON 文本帧（不使用 STOMP 协议）**。Java 侧由 `WebSocketController` 处理上行帧、`WebSocketSessionRegistry` 广播下行帧。
 
-### 8.1 主题
+### 8.1 帧与通道
 
-| 主题 | 方向 | 说明 |
+| 通道 / 类型 | 方向 | 说明 |
 |---|---|---|
-| `/receive/events` | Java → Web | Agent 上行事件的实时推送（核心） |
-| `/receive/messages` | Java → Web | 文本回声（`WebSocketController`） |
-| `/send/messages` | Web → Java | 客户端发送消息 |
+| `channel=events` | Java → Web | Agent 上行事件的实时广播（核心，连接后自动推送，无需订阅帧） |
+| `channel=echo`，`type=echo` | Java → Web | 文本回声（`WebSocketController`） |
+| `channel=system` | Java → Web | 连接确认 `connected`、心跳响应 `pong`、错误 `error` |
+| `type=message` | Web → Java | 客户端发送文本，例如 `{"type":"message","data":"hello"}` |
+| `type=ping` | Web → Java | 心跳探测，服务端回 `pong` |
 
 ### 8.2 事件统一结构
 
 ```json
 {
+  "channel": "events",
   "type": "device_connected",
   "tenantId": "default-tenant",
   "agentId": "agent-local-001",

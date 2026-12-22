@@ -106,13 +106,14 @@ SENT ──► ACCEPTED ──► RUNNING ──► SUCCEEDED / FAILED / CANCELL
 
 ---
 
-## 5. WebSocket 事件（/receive/events）
+## 5. WebSocket 事件（/ws，channel=events）
 
-Java 将所有上行消息转成 JSON 事件推送到 STOMP 主题 **`/receive/events`**
-（Web 端 `useDeviceConnection` 已订阅）。统一结构：
+Java 将所有上行消息转成 JSON 文本帧，经原生 WebSocket 端点 `/ws` 广播到 **`channel=events`** 通道
+（不使用 STOMP，Web 端 `useWebSocket` 已监听）。统一结构：
 
 ```json
 {
+  "channel": "events",
   "type": "device_connected",
   "tenantId": "default-tenant",
   "agentId": "agent-local-001",
@@ -161,7 +162,7 @@ AgentMessageService ◄── AgentMessage.parseFrom ◄── MqttSubscriber（
         │
         ├──► AgentSessionRegistry（hello / heartbeat / status 会话管理）
         ├──► AgentCommandTracker（命令生命周期）
-        └──► AgentEventPublisher ──► SimpMessagingTemplate ──► /receive/events
+        └──► AgentEventPublisher ──► WebSocketSessionRegistry ──► /ws (channel=events)
                  ▲
 AgentSessionWatchdog（定时超时下线）──┘
 ```

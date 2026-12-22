@@ -1,32 +1,38 @@
 package com.jule.practical.config;
 
+import com.jule.practical.controller.WebSocketController;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.messaging.simp.config.MessageBrokerRegistry;
-import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
-import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
-import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+import org.springframework.web.socket.config.annotation.EnableWebSocket;
+import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
 /**
- * WebSocket配置类
+ * 原生 WebSocket 配置（明确不启用 STOMP 子协议）。
+ *
+ * <p>Web 与 Java 之间所有蓝牙实时通信（设备发现、连接/断开、GATT 通知、
+ * 扫描生命周期、命令回执与会话状态）统一通过端点 {@code /ws} 收发 JSON 文本帧：
+ * <ul>
+ *   <li>不使用 {@code @EnableWebSocketMessageBroker} / {@code SimpMessagingTemplate}；</li>
+ *   <li>不使用 CONNECT / SUBSCRIBE / SEND 等 STOMP 帧；</li>
+ *   <li>由 {@link WebSocketController} 直接处理文本帧，由 WebSocketSessionRegistry
+ *       向已连接客户端广播 JSON 事件。</li>
+ * </ul>
  */
 @Configuration
-@EnableWebSocketMessageBroker
-public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+@EnableWebSocket
+public class WebSocketConfig implements WebSocketConfigurer {
+
     @Resource
     private ApplicationConfig appConfig;
 
-    @Override
-    public void configureMessageBroker(MessageBrokerRegistry config) {
-        // 客户端订阅的前缀，例如 /receive
-        config.enableSimpleBroker(appConfig.getWebsocketReceiveAddress());
-        // 客户端发送消息的前缀，例如 /send
-        config.setApplicationDestinationPrefixes(appConfig.getWebsocketSendAddress());
-    }
+    @Resource
+    private WebSocketController webSocketController;
 
     @Override
-    public void registerStompEndpoints(StompEndpointRegistry registry) {
-        // 前端连接地址为 /ws，并开启 SockJS 降级支持
-        registry.addEndpoint(appConfig.getWebsocketPrefix());
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        registry.addHandler(webSocketController, appConfig.getWebsocketPrefix())
+                // 允许前端开发服务器（Vite 3000）及同源页面直接建立 WebSocket 连接
+                .setAllowedOriginPatterns("*");
     }
 }

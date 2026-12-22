@@ -1,9 +1,9 @@
 package com.jule.practical.service.agent;
 
 import com.jule.proto.agent.*;
+import com.jule.practical.service.websocket.WebSocketSessionRegistry;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -11,14 +11,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * WebSocket 事件转发器：把 Agent 上行消息转换成 JSON 事件推送给 Web 端。
+ * WebSocket 事件转发器：把 Python Agent 上行消息转换成 JSON 帧推送给 Web 端。
  *
- * 推送主题：/receive/events（Web 端 useStomp 已订阅）。
+ * <p>推送通道：原生 WebSocket 端点 {@code /ws}，帧的 {@code channel = "events"}，
+ * 不使用 STOMP 主题与 SimpMessagingTemplate。
  *
- * 事件 JSON 统一结构：
+ * <p>事件 JSON 统一结构：
  * <pre>
  * {
- *   "type":      "device_connected | scan_started | command_ack | ...",
+ *   "channel":   "events",
+ *   "type":      "device_discovered | device_connected | scan_started | command_ack | ...",
  *   "tenantId":  "...",
  *   "agentId":   "...",
  *   "messageId": "...",        // 对应 AgentMessage.message_id（可能为空）
@@ -27,25 +29,29 @@ import java.util.Map;
  * }
  * </pre>
  *
- * 字段命名与 Web 端 useDeviceConnection.searchMac 兼容：
+ * <p>字段命名与 Web 端 useDeviceConnection.searchMac 兼容：
  * 事件里包含 deviceId / address 键即可被前端自动提取为 MAC 回填值。
  */
 @Slf4j
 @Component
 public class AgentEventPublisher {
 
-    /** Web 端订阅的事件主题 */
-    public static final String EVENT_TOPIC = "/receive/events";
+    /** Web 端实时事件通道（原生 WebSocket 帧的 channel 字段） */
+    public static final String EVENT_CHANNEL = "events";
 
     @Resource
-    private SimpMessagingTemplate messagingTemplate;
+    private WebSocketSessionRegistry sessionRegistry;
 
     // ==================================================================
     // 蓝牙设备事件
     // ==================================================================
 
     /**
-     * 转发 DeviceEvent（发现 / 更新 / 连接 / 断开 / 通知）
+     * 转发 DeviceEvent（发现 / 连接 / 断开 / 通知）。
+     *
+     * <p>DEVICES 载荷包含本次扫描发现的多台设备，逐台发送一条
+     * {@code device_discovered} 事件，保证 Web 端能够分别 upsert 每台设备，
+     * 而不是合并到同一个 data 对象中互相覆盖。
      *
      * @param tenantId  租户 ID
      * @param agentId   Agent ID
@@ -53,17 +59,23 @@ public class AgentEventPublisher {
      * @param event     DeviceEvent 载荷
      */
     public void publishDeviceEvent(String tenantId, String agentId, String messageId, DeviceEvent event) {
+        if (event.getEventCase() == DeviceEvent.EventCase.DEVICES) {
+            for (AgeBleDevice ageBleDevice : event.getDevices().getDevicesList()) {
+                Map<String, Object> deviceData = AgentProtoJson.deviceToMap(ageBleDevice);
+                // 保留 scanId，便于前端把发现设备与扫描任务关联
+                Map<String, Object> data = new LinkedHashMap<>();
+                data.put("scanId", event.getScanId());
+                data.putAll(deviceData);
+                publish("device_discovered", tenantId, agentId, messageId, data);
+            }
+            return;
+        }
+
         String type;
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("scanId", event.getScanId());
 
         switch (event.getEventCase()) {
-            case DEVICES -> {
-                type = "devices";
-                for (AgeBleDevice ageBleDevice : event.getDevices().getDevicesList()) {
-                    data.putAll(AgentProtoJson.deviceToMap(ageBleDevice));
-                }
-            }
             case CONNECTED -> {
                 type = "device_connected";
                 data.put("deviceId", event.getConnected().getDeviceId());
@@ -213,7 +225,7 @@ public class AgentEventPublisher {
     // ==================================================================
 
     /**
-     * 组装事件 JSON 并推送到 /receive/events
+     * 组装事件 JSON 并通过原生 WebSocket 广播给所有已连接的 Web 客户端。
      *
      * @param type      事件类型
      * @param tenantId  租户 ID
@@ -224,6 +236,7 @@ public class AgentEventPublisher {
     private void publish(String type, String tenantId, String agentId,
                          String messageId, Map<String, Object> data) {
         Map<String, Object> event = new LinkedHashMap<>();
+        event.put("channel", EVENT_CHANNEL);
         event.put("type", type);
         event.put("tenantId", tenantId);
         event.put("agentId", agentId);
@@ -231,12 +244,8 @@ public class AgentEventPublisher {
         event.put("sentAt", Instant.now().toString());
         event.put("data", data);
 
-        try {
-            // 显式转 Object，避免与 convertAndSend(payload, headers) 重载歧义
-            messagingTemplate.convertAndSend(EVENT_TOPIC, (Object) event);
-            log.debug("事件已推送 type={} tenant={} agent={}", type, tenantId, agentId);
-        } catch (Exception e) {
-            log.warn("事件推送失败 type={} tenant={} agent={}", type, tenantId, agentId, e);
-        }
+        sessionRegistry.broadcast(event);
+        log.debug("事件已广播 channel={} type={} tenant={} agent={}",
+                EVENT_CHANNEL, type, tenantId, agentId);
     }
 }

@@ -17,7 +17,7 @@ import java.util.Map;
  * protobuf 消息 → 普通 Map 转换工具。
  *
  * 用途：把 AgentMessage 中的领域对象转成 JSON 友好的 Map，
- * 供 WebSocket 事件推送（/receive/events）与 REST VO 使用。
+ * 供原生 WebSocket 事件推送（channel=events）与 REST VO 使用。
  *
  * 转换约定：
  *   - 字段名使用 camelCase（与 Web 端 searchMac 的字段约定兼容：

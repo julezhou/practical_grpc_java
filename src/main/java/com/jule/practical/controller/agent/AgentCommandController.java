@@ -25,7 +25,7 @@ import java.util.Map;
  * 命令链路：
  *   Web → 本控制器 → AgentCommandService → MQTT down
  *   → Python CommandDispatcher → CommandAck / CommandResult（MQTT up）
- *   → WebSocket /receive/events 实时回推前端。
+ *   → WebSocket（channel=events）实时回推前端。
  *
  * 返回值：data 中携带 commandId（扫描另含 scanId），可凭此在
  * /agent/info/command 中查询执行进度。

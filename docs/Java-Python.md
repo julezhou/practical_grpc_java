@@ -31,7 +31,7 @@
 └─────────┘                      └─────────────────┘            └──────────────────┘
 ```
 
-- **Web ↔ Java**：REST（`/agent/**`、`/bleDevice/**` 等）+ WebSocket（STOMP 协议）。
+- **Web ↔ Java**：REST（`/agent/**`、`/bleDevice/**` 等）+ 原生 WebSocket（`/ws`，JSON 文本帧，不使用 STOMP）。
 - **Java ↔ Python**：MQTT 承载 Protobuf 二进制消息，统一使用 `agent.proto` 的 `AgentMessage` 信封。
 - 两份 `agent.proto` 完全一致（`practical_grpc_java/src/main/proto/agent.proto` 与 `practical_grpc_python/proto/agent.proto`），保证两端序列化/反序列化兼容。
 
@@ -261,12 +261,13 @@ SENT ──► ACCEPTED ──► RUNNING ──► SUCCEEDED / FAILED / CANCELL
 
 ## 8. 数据如何流向 Web（事件转换）
 
-Java 将所有上行消息转成 JSON 事件推送到 STOMP 主题 **`/receive/events`**（Web 端 `useStomp` 已订阅）。
+Java 将所有上行消息转成 JSON 帧，经原生 WebSocket `/ws` 广播到 **`channel=events`** 通道（Web 端 `useWebSocket` 已监听）。
 
 ### 8.1 统一事件结构
 
 ```json
 {
+  "channel": "events",
   "type": "device_connected",
   "tenantId": "default-tenant",
   "agentId": "agent-local-001",
@@ -319,7 +320,7 @@ AgentMessageService ◄── AgentMessage.parseFrom ◄── MqttSubscriber（
         │
         ├──► AgentSessionRegistry（hello / heartbeat / status 会话管理）
         ├──► AgentCommandTracker（命令生命周期）
-        └──► AgentEventPublisher ──► SimpMessagingTemplate ──► /receive/events
+        └──► AgentEventPublisher ──► WebSocketSessionRegistry ──► /ws (channel=events)
                  ▲
 AgentSessionWatchdog（定时超时下线）──┘
 ```

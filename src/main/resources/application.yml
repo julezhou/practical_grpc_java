@@ -53,14 +53,8 @@ app:
     # 超过该时长未收到心跳判定 Agent 离线（秒）
     offline-threshold-seconds: 90
   websocket:
-    # 前缀
+    # 原生 WebSocket 端点（JSON 文本帧，不使用 STOMP）
     prefix: /ws
-    # 接收地址
-    receive-address: /receive
-    # 发送地址
-    send-address: /send
-    reconnect:
-      delay: 5000 # 延迟5毫秒
   sqlite:
     enabled: true
     path: ./data/db.db

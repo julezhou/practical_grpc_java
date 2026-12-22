@@ -29,7 +29,7 @@ import java.util.Map;
  *   heartbeat      → 刷新会话 → 回复 HeartbeatAck
  *   command_ack    → 更新命令跟踪 → 推送 WebSocket 事件
  *   command_result → 更新命令跟踪 → 推送 WebSocket 事件
- *   device_event   → 推送 WebSocket 事件（/receive/events）
+ *   device_event   → 推送 WebSocket 事件（channel=events）
  *   scan_event     → 推送 WebSocket 事件
  *   status_report  → 更新会话状态 → 推送 WebSocket 事件
  * </pre>
