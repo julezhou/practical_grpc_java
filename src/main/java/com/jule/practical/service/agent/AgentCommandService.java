@@ -1,6 +1,7 @@
 package com.jule.practical.service.agent;
 
 import com.jule.practical.config.AgentConfig;
+import com.jule.practical.domain.BleDevice;
 import com.jule.practical.domain.bo.agent.AgConnectDeviceBo;
 import com.jule.practical.domain.bo.agent.AgNotifyBo;
 import com.jule.practical.domain.bo.agent.AgReadCharacteristicBo;
@@ -16,6 +17,7 @@ import com.jule.proto.agent.StartScanCommand;
 import com.jule.proto.agent.StopNotifyCommand;
 import com.jule.proto.agent.StopScanCommand;
 import com.jule.proto.agent.WriteCharacteristicCommand;
+import com.jule.practical.mapper.BleDeviceMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,8 +26,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Agent 命令下发服务：把 REST 请求转换成 AgentCommand（protobuf）经 MQTT 下发。
@@ -59,6 +63,20 @@ public class AgentCommandService {
     @Resource
     private AgentCommandTracker commandTracker;
 
+    @Resource
+    private BleDeviceMapper bleDeviceMapper;
+
+    /**
+     * BLE MAC 地址格式：AA:BB:CC:DD:EE:FF、AA-BB-CC-DD-EE-FF 或 AABBCCDDEEFF。
+     */
+    private static final Pattern MAC_PATTERN =
+            Pattern.compile("^[0-9A-Fa-f]{2}([:-]?[0-9A-Fa-f]{2}){5}$");
+
+    /**
+     * 预设设备数据库主键格式（Long 雪花 ID，最多 19 位十进制数字）。
+     */
+    private static final Pattern NUMERIC_ID_PATTERN = Pattern.compile("^\\d{1,19}$");
+
     // ==================================================================
     // 扫描命令
     // ==================================================================
@@ -77,11 +95,17 @@ public class AgentCommandService {
         // 扫描 ID：由 Java 生成并随命令下发，stopScan 与扫描事件都用它关联
         String scanId = UUID.randomUUID().toString();
 
+        // 目标 MAC 若已提供，统一格式，避免大小写 / 分隔符差异导致匹配失败
+        String targetMac = nullToEmpty(bo.getTargetMac()).trim();
+        if (MAC_PATTERN.matcher(targetMac).matches()) {
+            targetMac = normalizeMac(targetMac);
+        }
+
         StartScanCommand.Builder action = StartScanCommand.newBuilder()
                 .setScanId(scanId)
                 .setDurationSeconds(bo.getDurationSeconds() == null ? 0 : bo.getDurationSeconds().intValue())
                 .setNamePrefix(nullToEmpty(bo.getNamePrefix()))
-                .setTargetMac(nullToEmpty(bo.getTargetMac()))
+                .setTargetMac(targetMac)
                 .setAutoConnect(Boolean.TRUE.equals(bo.getAutoConnect()));
         if (bo.getServiceUuids() != null) {
             action.addAllServiceUuids(bo.getServiceUuids());
@@ -127,7 +151,7 @@ public class AgentCommandService {
     public String connectDevice(AgConnectDeviceBo bo) {
         Target target = resolveTarget(bo.getTenantId(), bo.getAgentId());
         ConnectDeviceCommand.Builder action = ConnectDeviceCommand.newBuilder()
-                .setDeviceId(nullToEmpty(bo.getDeviceId()))
+                .setDeviceId(resolveBleAddress(bo.getDeviceId()))
                 .setTimeoutMs(bo.getTimeoutMs() == null ? 0 : bo.getTimeoutMs())
                 .setAutoSubscribeNotifications(Boolean.TRUE.equals(bo.getAutoSubscribeNotifications()));
 
@@ -147,7 +171,7 @@ public class AgentCommandService {
     public String disconnectDevice(String deviceId, String tenantId, String agentId) {
         Target target = resolveTarget(tenantId, agentId);
         DisconnectDeviceCommand action = DisconnectDeviceCommand.newBuilder()
-                .setDeviceId(nullToEmpty(deviceId))
+                .setDeviceId(resolveBleAddress(deviceId))
                 .build();
         return sendAction(target, "disconnect_device", null,
                 agentConfig.getCommandTtlSeconds(), builder -> builder.setDisconnectDevice(action));
@@ -163,7 +187,7 @@ public class AgentCommandService {
     public String readCharacteristic(AgReadCharacteristicBo bo) {
         Target target = resolveTarget(bo.getTenantId(), bo.getAgentId());
         ReadCharacteristicCommand.Builder action = ReadCharacteristicCommand.newBuilder()
-                .setDeviceId(nullToEmpty(bo.getDeviceId()))
+                .setDeviceId(resolveBleAddress(bo.getDeviceId()))
                 .setServiceUuid(nullToEmpty(bo.getServiceId()))
                 .setCharacteristicUuid(nullToEmpty(bo.getCharacteristicUuid()))
                 .setTimeoutMs(bo.getTimeoutMs() == null ? 0 : bo.getTimeoutMs());
@@ -179,7 +203,7 @@ public class AgentCommandService {
     public String writeCharacteristic(AgWriteCharacteristicBo bo) {
         Target target = resolveTarget(bo.getTenantId(), bo.getAgentId());
         WriteCharacteristicCommand.Builder action = WriteCharacteristicCommand.newBuilder()
-                .setDeviceId(nullToEmpty(bo.getDeviceId()))
+                .setDeviceId(resolveBleAddress(bo.getDeviceId()))
                 .setServiceUuid(nullToEmpty(bo.getServiceId()))
                 .setCharacteristicUuid(nullToEmpty(bo.getCharacteristicId()))
                 .setData(bo.getData() == null
@@ -199,7 +223,7 @@ public class AgentCommandService {
     public String startNotify(AgNotifyBo bo) {
         Target target = resolveTarget(bo.getTenantId(), bo.getAgentId());
         StartNotifyCommand action = StartNotifyCommand.newBuilder()
-                .setDeviceId(nullToEmpty(bo.getDeviceId()))
+                .setDeviceId(resolveBleAddress(bo.getDeviceId()))
                 .setServiceUuid(nullToEmpty(bo.getServiceUuid()))
                 .setCharacteristicUuid(nullToEmpty(bo.getCharacteristicUuid()))
                 .build();
@@ -213,7 +237,7 @@ public class AgentCommandService {
     public String stopNotify(AgNotifyBo bo) {
         Target target = resolveTarget(bo.getTenantId(), bo.getAgentId());
         StopNotifyCommand action = StopNotifyCommand.newBuilder()
-                .setDeviceId(nullToEmpty(bo.getDeviceId()))
+                .setDeviceId(resolveBleAddress(bo.getDeviceId()))
                 .setServiceUuid(nullToEmpty(bo.getServiceUuid()))
                 .setCharacteristicUuid(nullToEmpty(bo.getCharacteristicUuid()))
                 .build();
@@ -312,5 +336,61 @@ public class AgentCommandService {
 
     private static String nullToEmpty(String value) {
         return value == null ? "" : value;
+    }
+
+    /**
+     * 将 Web 传入的设备标识统一解析为 BLE MAC 地址。
+     *
+     * <p>Agent 连接池以 BLE MAC 为键（例如 {@code AA:BB:CC:DD:EE:FF}），
+     * 而 Web「预设设备」的主键是数据库雪花 ID（Long）。若直接把主键下发给
+     * Agent，会在 GATT 读写时触发 {@code RuntimeError: 设备 xxx 没有连接}。
+     *
+     * <p>解析顺序：
+     * <ol>
+     *   <li>已是 MAC 地址 → 标准化为大写冒号格式后返回；</li>
+     *   <li>纯数字（预设设备主键）→ 查询 ble_device 表取 deviceMac；</li>
+     *   <li>其他格式 → 抛出可读异常，阻止无效命令下发。</li>
+     * </ol>
+     *
+     * @param deviceId BLE MAC 地址或预设设备主键
+     * @return 标准化后的 BLE MAC 地址（AA:BB:CC:DD:EE:FF）
+     */
+    private String resolveBleAddress(String deviceId) {
+        String raw = nullToEmpty(deviceId).trim();
+        if (raw.isEmpty()) {
+            throw new IllegalArgumentException("蓝牙设备标识不能为空，请提供 MAC 地址或预设设备 ID");
+        }
+
+        // 情况 1：已经是 MAC 地址，统一格式后下发
+        if (MAC_PATTERN.matcher(raw).matches()) {
+            return normalizeMac(raw);
+        }
+
+        // 情况 2：预设设备数据库主键，查表转换为已绑定的 MAC
+        if (NUMERIC_ID_PATTERN.matcher(raw).matches()) {
+            BleDevice preset = bleDeviceMapper.selectById(Long.parseLong(raw));
+            if (preset == null) {
+                throw new IllegalArgumentException("预设设备不存在：id=" + raw);
+            }
+            String mac = nullToEmpty(preset.getDeviceMac()).trim();
+            if (!MAC_PATTERN.matcher(mac).matches()) {
+                throw new IllegalArgumentException(
+                        "预设设备「" + nullToEmpty(preset.getDeviceName()) + "」(id=" + raw
+                                + ") 尚未绑定有效 MAC 地址，请先在设备管理中连接蓝牙设备回填 MAC");
+            }
+            return normalizeMac(mac);
+        }
+
+        // 情况 3：无法识别的标识
+        throw new IllegalArgumentException(
+                "无法识别的设备标识：" + raw + "（应为 BLE MAC 地址或预设设备 ID）");
+    }
+
+    /**
+     * 标准化 MAC 地址：去掉分隔符并统一为大写冒号格式。
+     */
+    private static String normalizeMac(String mac) {
+        String hex = mac.replaceAll("[:-]", "").toUpperCase(Locale.ROOT);
+        return String.join(":", hex.split("(?<=\\G.{2})"));
     }
 }
